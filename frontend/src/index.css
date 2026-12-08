@@ -1,0 +1,182 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f4f6f8;
+  color: #222;
+}
+
+/* ---------- NavBar ---------- */
+.navbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 24px;
+  background: #1f3a5f;
+  color: white;
+}
+
+.brand {
+  font-weight: bold;
+  font-size: 20px;
+}
+
+.nav-links {
+  display: flex;
+  gap: 16px;
+  flex: 1;
+}
+
+.nav-links a {
+  color: white;
+  text-decoration: none;
+}
+
+.nav-links a:hover {
+  text-decoration: underline;
+}
+
+.nav-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ---------- Pages and forms ---------- */
+.page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 400px;
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+
+label {
+  font-weight: bold;
+}
+
+input,
+select {
+  padding: 8px;
+  font-size: 16px;
+  border: 1px solid #aaa;
+  border-radius: 4px;
+}
+
+button {
+  padding: 8px 14px;
+  font-size: 16px;
+  border: none;
+  border-radius: 4px;
+  background: #2f6fdd;
+  color: white;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #1f55b5;
+}
+
+.error {
+  color: #c62828;
+  margin: 0;
+}
+
+.estimate {
+  font-size: 18px;
+  font-weight: bold;
+  color: #1f3a5f;
+}
+
+.placeholder {
+  color: #666;
+}
+
+/* ---------- Parcel cards ---------- */
+.parcel-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+}
+
+.parcel-card {
+  background: white;
+  padding: 16px;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+
+.parcel-card p {
+  margin: 6px 0;
+}
+
+.parcel-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.parcel-card-top h3 {
+  margin: 0;
+}
+
+.status-badge {
+  color: white;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.express-tag {
+  margin-left: 8px;
+  padding: 2px 6px;
+  background: #ffe082;
+  color: #5d4037;
+  font-size: 12px;
+  font-weight: bold;
+  border-radius: 4px;
+}
+
+.cancel-button {
+  margin-top: 8px;
+  background: #c62828;
+}
+
+.cancel-button:hover {
+  background: #8e1c1c;
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 600px) {
+  .navbar {
+    padding: 10px 12px;
+  }
+
+  .nav-links {
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .page {
+    padding: 12px;
+  }
+
+  .form {
+    max-width: 100%;
+  }
+}

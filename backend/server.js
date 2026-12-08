@@ -14,11 +14,15 @@ const authRoutes = require('./routes/auth')
 const hubRoutes = require('./routes/hubs')
 const parcelRoutes = require('./routes/parcels')
 
+// Loading this file registers the 'parcel-booked' listener. It is done ONCE, here.
+require('./listeners/notificationListener')
+
 const app = express()
 
 // Order matters: logger -> cors -> json body -> routes -> 404 -> error handler
 app.use(requestLogger)
-app.use(cors({ origin: 'http://localhost:5173' }))
+// exposedHeaders lets the browser's JavaScript read the X-Cache header (browsers hide it otherwise)
+app.use(cors({ origin: 'http://localhost:5173', exposedHeaders: ['X-Cache'] }))
 app.use(express.json())
 
 app.use('/api/v1/auth', authRoutes)

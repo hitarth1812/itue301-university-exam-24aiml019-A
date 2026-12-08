@@ -34,7 +34,7 @@ The seed also creates 3 hubs (Surat, Ahmedabad, Mumbai). Mumbai is not operation
 |---|---|---|---|
 | POST | /auth/register | Public | Create a customer account (role is always `customer`). 201, or 409 if the email exists |
 | POST | /auth/login | Public | Returns `{ token, customer, role }`. The JWT expires in 1 hour |
-| GET | /hubs | Public | List all hubs |
+| GET | /hubs | Public | List all hubs. Cached for 60 s; the `X-Cache` header says `HIT` or `MISS` |
 | PATCH | /hubs/:id | Agent | Switch `isOperational` on or off |
 | POST | /parcels | Customer | Book a parcel. The server works out the charge and the tracking id |
 | GET | /parcels/my | Customer | My parcels, newest first (origin hub name and city included) |
@@ -142,3 +142,59 @@ dist/assets/index-Duoit2aQ.js       268.64 kB │ gzip: 85.25 kB
 ```
 
 Reading the numbers honestly: the main bundle did not get smaller. It is about 1.6 kB bigger, because Vite adds a small helper to load the chunk on demand, and `AgentPanel` is only a 0.29 kB placeholder for now, so there is almost nothing to move out. The real gain of lazy loading is that the Agent code is no longer part of the first download. It grows as the Agent panel gets more features, and customers never download it.
+
+## Caching and background work (Task 5)
+
+### Caching `GET /hubs` with node-cache
+- `backend/cache/cache.js` creates one shared `new NodeCache({ stdTTL: 60 })`. Every saved item expires by itself after 60 seconds.
+- `GET /hubs` uses the single key `hubs:all`. A HIT returns the list from memory without asking MongoDB. A MISS reads MongoDB, saves the list and returns it. The response header `X-Cache` says `HIT` or `MISS`. The body is the same either way.
+- `PATCH /hubs/:id` runs `cache.del('hubs:all')` only after the hub was saved successfully, so the next GET is a MISS with the new data. A failed PATCH (403, 404, 400, 401) does not clear the cache.
+- The server's CORS setting has `exposedHeaders: ['X-Cache']` so a browser can read the header.
+- Booking a parcel does not use the cache: it reads the hub from MongoDB, so a stale cache can never let someone book from a hub that was just closed.
+
+### Response times (measured in Postman)
+Filled in by the student from Postman. To get a MISS, clear the cache first (restart the server, or `PATCH /hubs/:id` as the agent). Then send `GET /hubs` and read the time at the top right of the response.
+
+| Request | X-Cache | Time (ms) |
+|---|---|---|
+| 1 | MISS | TO FILL (Postman, measured by student) |
+| 2 | MISS | TO FILL (Postman, measured by student) |
+| 3 | MISS | TO FILL (Postman, measured by student) |
+| Average | MISS | TO FILL |
+| 4 | HIT | TO FILL (Postman, measured by student) |
+| 5 | HIT | TO FILL (Postman, measured by student) |
+| 6 | HIT | TO FILL (Postman, measured by student) |
+| Average | HIT | TO FILL |
+
+Interpretation: TO FILL after the Postman numbers are in (one sentence: a HIT is faster because it skips the MongoDB query).
+
+### Response times (measured with curl)
+These are separate from the Postman table. They were measured with `curl.exe -w "%{time_total}"` on the same computer, against the local server and MongoDB. For a MISS, an agent `PATCH` cleared the cache just before each request. They are very small because everything is local and there are only 3 hubs.
+
+| Request | X-Cache | Time (ms) |
+|---|---|---|
+| 1 | MISS | 7.18 |
+| 2 | MISS | 4.40 |
+| 3 | MISS | 3.97 |
+| Average | MISS | 5.18 |
+| 4 | HIT | 2.18 |
+| 5 | HIT | 2.03 |
+| 6 | HIT | 2.27 |
+| Average | HIT | 2.16 |
+
+### Event-driven notification (EventEmitter)
+- `backend/events/parcelEvents.js` exports one shared `EventEmitter` (a class that extends it).
+- After a parcel is saved, `POST /parcels` finds the logged-in customer's email in MongoDB (never from the request body) and sends the `201` response. Right after that it emits `parcel-booked` with `{ trackingId, destinationCity, email }`. `emit()` does not wait for the listener, so the customer is not kept waiting.
+- `backend/listeners/notificationListener.js` is loaded once in `server.js`. It logs `[NOTIFY] start`, pretends to send an SMS (2 second delay), then logs `[NOTIFY] done`. The whole listener is inside `try/catch`: an `async` function that throws would otherwise become an unhandled promise rejection and could crash the server. A failure only logs `[NOTIFY] error`.
+- There is also an `error` listener on the emitter. If any code ever emits an `error` event and nobody listens, Node throws and stops the server. This line only logs it.
+- Example of the server console (the POST line comes first, the `done` line about 2 seconds after `start`):
+```
+[POST] [/api/v1/parcels] [201] [31ms]
+[NOTIFY] start 2026-12-08T09:15:08.026Z trackingId=SP1796721308003601 to=customer@swiftparcel.com
+[NOTIFY] done 2026-12-08T09:15:10.034Z trackingId=SP1796721308003601
+```
+
+### Scaling analysis: 3 backend instances behind a load balancer
+- My `node-cache` lives in each server's own memory, so 3 instances would have 3 different caches. A PATCH handled by instance A deletes the key only on A, while B and C keep sending old hubs for up to 60 seconds, and the HIT rate goes down. I would use a shared cache like Redis (same 60 s TTL, same `DEL` on update) so all instances see one copy.
+- My `EventEmitter` only works inside one process: if that instance crashes or restarts during the 2-second job, the notification is lost and nothing retries it. I would put a message queue (RabbitMQ, Kafka, or BullMQ on Redis) between the API and a separate worker, so jobs are saved and retried.
+- Both changes make the service stateless: no instance keeps important data in its own memory, so any instance can answer any request and I can add or remove instances freely, because the state lives in shared services (Redis, the queue, MongoDB).

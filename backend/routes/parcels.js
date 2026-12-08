@@ -4,6 +4,8 @@ const Hub = require('../models/Hub')
 const authGuard = require('../middleware/authGuard')
 const authorize = require('../middleware/authorize')
 const validateParcel = require('../middleware/validateParcel')
+const Customer = require('../models/Customer')
+const parcelEvents = require('../events/parcelEvents')
 
 const router = express.Router()
 
@@ -53,7 +55,21 @@ router.post('/', authGuard, authorize('customer'), validateParcel, async (req, r
     charge: calculateCharge(weightKg, serviceType),
   })
 
+  // The email comes from the database (the logged-in customer), never from the request body
+  const customer = await Customer.findById(req.user.id).select('email')
+
   res.status(201).json({ success: true, parcel })
+
+  // Announce the booking AFTER the response has been sent (setImmediate runs on the next turn of
+  // Node's loop). emit() does not wait for the listener, so the 2-second notification runs in the
+  // background and the customer never waits for it.
+  setImmediate(() => {
+    parcelEvents.emit('parcel-booked', {
+      trackingId: parcel.trackingId,
+      destinationCity: parcel.destinationCity,
+      email: customer ? customer.email : '',
+    })
+  })
 })
 
 // GET /api/v1/parcels/my  (customer) - my parcels, newest first

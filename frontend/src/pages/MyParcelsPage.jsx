@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import ParcelCard from '../components/ParcelCard.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 
@@ -87,15 +87,18 @@ function MyParcelsPage() {
 
   return (
     <div className="page">
-      <h1>My Parcels</h1>
+      <div className="page-header">
+        <div>
+          <h1>My Parcels</h1>
+          {!loading && !error && (
+            <p className="subtitle">
+              Showing {visibleParcels.length} of {parcels.length} parcels
+            </p>
+          )}
+        </div>
 
-      {loading && <p className="loading">Loading your parcels…</p>}
-
-      {error && <p className="error">{error}</p>}
-
-      {!loading && !error && (
-        <>
-          <div className="filter-row">
+        {!loading && !error && (
+          <div className="filter-bar">
             <label htmlFor="statusFilter">Filter by status</label>
             <select
               id="statusFilter"
@@ -109,11 +112,43 @@ function MyParcelsPage() {
               ))}
             </select>
           </div>
+        )}
+      </div>
 
-          {cancelError && <p className="error">{cancelError}</p>}
+      {loading && (
+        <div className="loading-state" role="status">
+          <span className="spinner" aria-hidden="true"></span>
+          <span>Loading your parcels…</span>
+        </div>
+      )}
 
-          {parcels.length === 0 && <p>You have no parcels yet.</p>}
-          {parcels.length > 0 && visibleParcels.length === 0 && <p>No parcels with this status.</p>}
+      {error && (
+        <p className="alert alert-error" role="alert">
+          {error}
+        </p>
+      )}
+
+      {!loading && !error && (
+        <>
+          {cancelError && (
+            <p className="alert alert-error" role="alert">
+              {cancelError}
+            </p>
+          )}
+
+          {parcels.length === 0 && (
+            <div className="empty-state">
+              <p>You have no parcels yet.</p>
+              <Link to="/book" className="btn btn-primary">
+                Book a parcel
+              </Link>
+            </div>
+          )}
+          {parcels.length > 0 && visibleParcels.length === 0 && (
+            <div className="empty-state">
+              <p>No parcels with this status.</p>
+            </div>
+          )}
 
           <div className="parcel-list">
             {visibleParcels.map((parcel) => (

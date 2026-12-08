@@ -94,65 +94,109 @@ function BookParcelPage() {
 
   return (
     <div className="page">
-      <h1>Book a Parcel</h1>
+      <div className="page-header">
+        <div>
+          <h1>Book a Parcel</h1>
+          <p className="subtitle">Pick a hub, tell us where it is going and see the price as you type.</p>
+        </div>
+      </div>
 
-      {hubsLoading && <p className="loading">Loading hubs…</p>}
-      {hubsError && <p className="error">{hubsError}</p>}
+      {hubsLoading && (
+        <div className="loading-state" role="status">
+          <span className="spinner" aria-hidden="true"></span>
+          <span>Loading hubs…</span>
+        </div>
+      )}
+      {hubsError && (
+        <p className="alert alert-error" role="alert">
+          {hubsError}
+        </p>
+      )}
 
       {!hubsLoading && !hubsError && (
-        <form className="form" onSubmit={handleSubmit}>
-          <label htmlFor="originHub">Origin hub</label>
-          <select
-            id="originHub"
-            value={originHubId}
-            onChange={(event) => setOriginHubId(event.target.value)}
-          >
-            <option value="">Select a hub</option>
-            {hubs.map((hub) => (
-              // a hub that is not operational is shown but cannot be chosen
-              <option key={hub._id} value={hub._id} disabled={!hub.isOperational}>
-                {hub.name} ({hub.city}){hub.isOperational ? '' : ' - not operational'}
-              </option>
-            ))}
-          </select>
+        <div className="book-layout">
+          <form className="card form" onSubmit={handleSubmit}>
+            <div className="field">
+              <label htmlFor="originHub">Origin hub</label>
+              <select
+                id="originHub"
+                value={originHubId}
+                onChange={(event) => setOriginHubId(event.target.value)}
+              >
+                <option value="">Select a hub</option>
+                {hubs.map((hub) => (
+                  // a hub that is not operational is shown but cannot be chosen
+                  <option key={hub._id} value={hub._id} disabled={!hub.isOperational}>
+                    {hub.name} ({hub.city}){hub.isOperational ? '' : ' - not operational'}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <label htmlFor="destinationCity">Destination city</label>
-          <input
-            id="destinationCity"
-            type="text"
-            value={destinationCity}
-            onChange={(event) => setDestinationCity(event.target.value)}
-          />
+            <div className="field">
+              <label htmlFor="destinationCity">Destination city</label>
+              <input
+                id="destinationCity"
+                type="text"
+                value={destinationCity}
+                onChange={(event) => setDestinationCity(event.target.value)}
+              />
+            </div>
 
-          <label htmlFor="weightKg">Weight (kg)</label>
-          <input
-            id="weightKg"
-            type="number"
-            min="0"
-            step="any"
-            value={weightKg}
-            onChange={(event) => setWeightKg(event.target.value)}
-          />
+            <div className="field">
+              <label htmlFor="weightKg">Weight (kg)</label>
+              <input
+                id="weightKg"
+                type="number"
+                min="0"
+                step="any"
+                value={weightKg}
+                onChange={(event) => setWeightKg(event.target.value)}
+              />
+            </div>
 
-          <label htmlFor="serviceType">Service type</label>
-          <select
-            id="serviceType"
-            value={serviceType}
-            onChange={(event) => setServiceType(event.target.value)}
-          >
-            <option value="standard">standard</option>
-            <option value="express">express</option>
-          </select>
+            <div className="field">
+              <label htmlFor="serviceType">Service type</label>
+              <select
+                id="serviceType"
+                value={serviceType}
+                onChange={(event) => setServiceType(event.target.value)}
+              >
+                <option value="standard">standard</option>
+                <option value="express">express</option>
+              </select>
+            </div>
 
-          <p className="estimate">Estimated charge: ₹{estimate}</p>
+            {bookingError && (
+              <p className="alert alert-error" role="alert">
+                {bookingError}
+              </p>
+            )}
 
-          {bookingError && <p className="error">{bookingError}</p>}
-          {bookedTrackingId && <p className="success">Parcel booked! Tracking ID: {bookedTrackingId}</p>}
+            {bookedTrackingId && (
+              <div className="tracking-box" role="status">
+                <p className="tracking-title">Parcel booked!</p>
+                <p className="tracking-label">Tracking ID</p>
+                <code className="tracking-id tracking-id-large">{bookedTrackingId}</code>
+              </div>
+            )}
 
-          <button type="submit" disabled={submitting}>
-            {submitting ? 'Booking…' : 'Book Parcel'}
-          </button>
-        </form>
+            <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
+              {submitting ? 'Booking…' : 'Book Parcel'}
+            </button>
+          </form>
+
+          <aside className="card estimate-box">
+            <h2>Live estimate</h2>
+            <p className="estimate-line" aria-live="polite">
+              Estimated charge: <strong className="estimate-amount">₹{estimate}</strong>
+            </p>
+            <p className="formula">
+              ₹50 + ₹20 per kg. Express costs 1.5 times as much. Rounded to the nearest rupee. The
+              final charge is calculated by the server.
+            </p>
+          </aside>
+        </div>
       )}
     </div>
   )

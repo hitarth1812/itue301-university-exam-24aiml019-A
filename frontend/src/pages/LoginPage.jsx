@@ -47,32 +47,45 @@ function LoginPage() {
   }
 
   return (
-    <div className="page">
-      <h1>Login</h1>
+    <div className="page page-narrow">
+      <div className="card">
+        <h1>Login</h1>
+        <p className="subtitle">Sign in to book and track your parcels.</p>
 
-      <form className="form" onSubmit={handleSubmit}>
-        <label htmlFor="email">Email</label>
-        <input
-          id="email"
-          type="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
+        <form className="form auth-form" onSubmit={handleSubmit}>
+          <div className="field">
+            <label htmlFor="email">Email</label>
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </div>
 
-        <label htmlFor="password">Password</label>
-        <input
-          id="password"
-          type="password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
+          <div className="field">
+            <label htmlFor="password">Password</label>
+            <input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </div>
 
-        {message && <p className="error">{message}</p>}
+          {message && (
+            <p className="alert alert-error" role="alert">
+              {message}
+            </p>
+          )}
 
-        <button type="submit" disabled={submitting}>
-          {submitting ? 'Logging in…' : 'Login'}
-        </button>
-      </form>
+          <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
+            {submitting ? 'Logging in…' : 'Login'}
+          </button>
+        </form>
+      </div>
     </div>
   )
 }

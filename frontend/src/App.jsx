@@ -14,6 +14,7 @@ function App() {
     <>
       <NavBar />
 
+      <main>
       <Routes>
         <Route path="/" element={<LoginPage />} />
 
@@ -39,13 +40,23 @@ function App() {
           path="/agent"
           element={
             <ProtectedRoute agentOnly>
-              <Suspense fallback={<p className="page">Loading agent tools…</p>}>
+              <Suspense
+                fallback={
+                  <div className="page">
+                    <div className="loading-state" role="status">
+                      <span className="spinner" aria-hidden="true"></span>
+                      <span>Loading agent tools…</span>
+                    </div>
+                  </div>
+                }
+              >
                 <AgentPanel />
               </Suspense>
             </ProtectedRoute>
           }
         />
       </Routes>
+      </main>
     </>
   )
 }

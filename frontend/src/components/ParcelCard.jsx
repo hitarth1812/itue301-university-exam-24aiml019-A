@@ -1,10 +1,11 @@
-// colour for each status badge
+// Colour for each status pill: a light background and a dark text of the same colour family.
+// (These pairs are listed in DESIGN.md and meet AA text contrast.)
 const statusColors = {
-  booked: '#1e66d0', // blue
-  'in-transit': '#d9730d', // orange
-  'out-for-delivery': '#7b3fb8', // purple
-  delivered: '#2e7d32', // green
-  cancelled: '#757575', // grey
+  booked: { background: '#DBEAFE', color: '#1E40AF' }, // blue
+  'in-transit': { background: '#FFEDD5', color: '#9A3412' }, // orange
+  'out-for-delivery': { background: '#EDE9FE', color: '#5B21B6' }, // purple
+  delivered: { background: '#DCFCE7', color: '#166534' }, // green
+  cancelled: { background: '#E5E7EB', color: '#374151' }, // grey
 }
 
 // Presentational card: only shows the props it receives, never calls an API.
@@ -18,30 +19,61 @@ function ParcelCard({
   originHub, // optional text such as "Surat Central Hub"
   onCancel,
 }) {
+  const colors = statusColors[status]
+
   return (
-    <div className="parcel-card">
+    <article className="parcel-card">
       <div className="parcel-card-top">
-        <h3>{trackingId}</h3>
-        <span className="status-badge" style={{ backgroundColor: statusColors[status] }}>
+        <h3 className="tracking-id">{trackingId}</h3>
+        {/* the pill shows the status as text too, so colour is never the only clue */}
+        <span
+          className="status-pill"
+          style={{ backgroundColor: colors.background, color: colors.color }}
+        >
+          <span className="status-dot" aria-hidden="true"></span>
           {status}
         </span>
       </div>
 
-      {originHub && <p>From: {originHub}</p>}
-      <p>Destination: {destinationCity}</p>
-      <p>Weight: {weightKg} kg</p>
-      <p>
-        Service: {serviceType}
-        {serviceType === 'express' && <span className="express-tag">EXPRESS</span>}
-      </p>
-      <p>Charge: ₹{charge}</p>
+      <dl className="parcel-rows">
+        {originHub && (
+          <div className="row">
+            <dt>From</dt>
+            <dd>{originHub}</dd>
+          </div>
+        )}
+        <div className="row">
+          <dt>Destination</dt>
+          <dd>{destinationCity}</dd>
+        </div>
+        <div className="row">
+          <dt>Weight</dt>
+          <dd>{weightKg} kg</dd>
+        </div>
+        <div className="row">
+          <dt>Service</dt>
+          <dd>
+            {serviceType}
+            {serviceType === 'express' && <span className="express-tag">EXPRESS</span>}
+          </dd>
+        </div>
+      </dl>
 
-      {status === 'booked' && (
-        <button className="cancel-button" onClick={() => onCancel(trackingId)}>
-          Cancel
-        </button>
-      )}
-    </div>
+      <div className="parcel-card-bottom">
+        <p className="charge">
+          Charge <strong>₹{charge}</strong>
+        </p>
+        {status === 'booked' && (
+          <button
+            type="button"
+            className="btn btn-danger-outline btn-sm"
+            onClick={() => onCancel(trackingId)}
+          >
+            Cancel
+          </button>
+        )}
+      </div>
+    </article>
   )
 }
 

@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 
 function NavBar() {
@@ -10,26 +10,46 @@ function NavBar() {
     navigate('/')
   }
 
+  // NavLink is a Link that also adds the class "active" to the link of the page you are on
   return (
-    <nav className="navbar">
-      <span className="brand">SwiftParcel</span>
+    <header className="navbar">
+      <div className="navbar-inner">
+        <span className="brand">SwiftParcel</span>
 
-      <div className="nav-links">
-        {!token && <Link to="/">Login</Link>}
-        {token && role !== 'agent' && <Link to="/book">Book Parcel</Link>}
-        {token && role !== 'agent' && <Link to="/my-parcels">My Parcels</Link>}
-        {token && role === 'agent' && <Link to="/agent">Agent Panel</Link>}
+        <nav className="nav-links" aria-label="Main">
+          {!token && (
+            <NavLink to="/" className="nav-link">
+              Login
+            </NavLink>
+          )}
+          {token && role !== 'agent' && (
+            <NavLink to="/book" className="nav-link">
+              Book Parcel
+            </NavLink>
+          )}
+          {token && role !== 'agent' && (
+            <NavLink to="/my-parcels" className="nav-link">
+              My Parcels
+            </NavLink>
+          )}
+          {token && role === 'agent' && (
+            <NavLink to="/agent" className="nav-link">
+              Agent Panel
+            </NavLink>
+          )}
+        </nav>
+
+        {token && (
+          <div className="nav-user">
+            <span className="user-name">{customer && customer.name}</span>
+            <span className="role-badge">{role}</span>
+            <button type="button" className="btn btn-light btn-sm" onClick={handleLogout}>
+              Logout
+            </button>
+          </div>
+        )}
       </div>
-
-      {token && (
-        <div className="nav-user">
-          <span>
-            {customer && customer.name} ({role})
-          </span>
-          <button onClick={handleLogout}>Logout</button>
-        </div>
-      )}
-    </nav>
+    </header>
   )
 }
 

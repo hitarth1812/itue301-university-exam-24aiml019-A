@@ -15,6 +15,7 @@ function ParcelCard({
   serviceType,
   status,
   charge,
+  originHub, // optional text such as "Surat Central Hub"
   onCancel,
 }) {
   return (
@@ -26,6 +27,7 @@ function ParcelCard({
         </span>
       </div>
 
+      {originHub && <p>From: {originHub}</p>}
       <p>Destination: {destinationCity}</p>
       <p>Weight: {weightKg} kg</p>
       <p>

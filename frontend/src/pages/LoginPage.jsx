@@ -2,26 +2,48 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 
+const API_URL = import.meta.env.VITE_API_URL
+
 function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [role, setRole] = useState('customer') // TEMP: replaced in Task 2
   const [message, setMessage] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
   const { login } = useAuth()
   const navigate = useNavigate()
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+    setMessage('')
 
     if (!email || !password) {
       setMessage('Please enter email and password.')
       return
     }
 
-    // TEMP: replaced in Task 2 (real API login). Fake token + chosen role for local testing.
-    login(email, 'fake-token', role)
-    navigate('/my-parcels')
+    setSubmitting(true)
+    try {
+      const response = await fetch(`${API_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        // show the message sent by the API, e.g. "Invalid email or password."
+        setMessage(data.message || 'Login failed.')
+        return
+      }
+
+      login(data.customer, data.token, data.role)
+      navigate(data.role === 'agent' ? '/agent' : '/my-parcels')
+    } catch (error) {
+      setMessage('Cannot reach the server. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -45,16 +67,11 @@ function LoginPage() {
           onChange={(event) => setPassword(event.target.value)}
         />
 
-        {/* TEMP: replaced in Task 2 - the real role will come from the API */}
-        <label htmlFor="role">Role (testing only)</label>
-        <select id="role" value={role} onChange={(event) => setRole(event.target.value)}>
-          <option value="customer">customer</option>
-          <option value="agent">agent</option>
-        </select>
-
         {message && <p className="error">{message}</p>}
 
-        <button type="submit">Login</button>
+        <button type="submit" disabled={submitting}>
+          {submitting ? 'Logging in…' : 'Login'}
+        </button>
       </form>
     </div>
   )

@@ -1,48 +1,137 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import ParcelCard from '../components/ParcelCard.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 
-// TEMP: replaced in Task 2 (parcels will come from the API)
-const sampleParcels = [
-  { trackingId: 'SP1001', destinationCity: 'Mumbai', weightKg: 1, serviceType: 'standard', status: 'booked', charge: 70 },
-  { trackingId: 'SP1002', destinationCity: 'Delhi', weightKg: 2, serviceType: 'express', status: 'booked', charge: 135 },
-  { trackingId: 'SP1003', destinationCity: 'Pune', weightKg: 3, serviceType: 'standard', status: 'in-transit', charge: 110 },
-  { trackingId: 'SP1004', destinationCity: 'Chennai', weightKg: 1.5, serviceType: 'express', status: 'out-for-delivery', charge: 120 },
-  { trackingId: 'SP1005', destinationCity: 'Kolkata', weightKg: 5, serviceType: 'standard', status: 'delivered', charge: 150 },
-  { trackingId: 'SP1006', destinationCity: 'Jaipur', weightKg: 2, serviceType: 'standard', status: 'cancelled', charge: 90 },
-]
+const API_URL = import.meta.env.VITE_API_URL
+
+const statusOptions = ['All', 'booked', 'in-transit', 'out-for-delivery', 'delivered', 'cancelled']
 
 function MyParcelsPage() {
-  const [parcels, setParcels] = useState(sampleParcels)
+  const { token, logout } = useAuth()
+  const navigate = useNavigate()
 
-  // TEMP: replaced in Task 2 (will call the cancel API). For now only local state changes.
-  function handleCancel(trackingId) {
-    setParcels(
-      parcels.map((parcel) =>
-        parcel.trackingId === trackingId ? { ...parcel, status: 'cancelled' } : parcel
-      )
-    )
+  const [parcels, setParcels] = useState([]) // the FULL list from the API
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [cancelError, setCancelError] = useState('')
+  const [statusFilter, setStatusFilter] = useState('All')
+
+  // Runs once when the page opens (and again only if the token changes)
+  useEffect(() => {
+    async function loadParcels() {
+      try {
+        const response = await fetch(`${API_URL}/parcels/my`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+
+        // token is wrong or expired: log out and go to the login page
+        if (response.status === 401) {
+          logout()
+          navigate('/')
+          return
+        }
+
+        if (!response.ok) {
+          throw new Error('Request failed')
+        }
+
+        const data = await response.json()
+        setParcels(data.parcels)
+      } catch (err) {
+        setError('Unable to load your parcels. Please try again.')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadParcels()
+  }, [token])
+
+  // The card gives us the trackingId, but the API route needs the Mongo _id.
+  // So we first find the parcel with that trackingId and then use its _id.
+  async function handleCancel(trackingId) {
+    setCancelError('')
+    const parcel = parcels.find((item) => item.trackingId === trackingId)
+
+    try {
+      const response = await fetch(`${API_URL}/parcels/${parcel._id}/cancel`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+
+      if (response.status === 401) {
+        logout()
+        navigate('/')
+        return
+      }
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        setCancelError(data.message || 'Could not cancel the parcel.')
+        return
+      }
+
+      // replace ONLY the cancelled parcel with the updated one from the API (no re-fetch)
+      setParcels(parcels.map((item) => (item.trackingId === trackingId ? data.parcel : item)))
+    } catch (err) {
+      setCancelError('Could not cancel the parcel. Please try again.')
+    }
   }
+
+  // Filtering happens here while rendering. It does not call the API.
+  const visibleParcels = parcels.filter(
+    (parcel) => statusFilter === 'All' || parcel.status === statusFilter
+  )
 
   return (
     <div className="page">
       <h1>My Parcels</h1>
 
-      {parcels.length === 0 && <p>No parcels yet.</p>}
+      {loading && <p className="loading">Loading your parcels…</p>}
 
-      <div className="parcel-list">
-        {parcels.map((parcel) => (
-          <ParcelCard
-            key={parcel.trackingId}
-            trackingId={parcel.trackingId}
-            destinationCity={parcel.destinationCity}
-            weightKg={parcel.weightKg}
-            serviceType={parcel.serviceType}
-            status={parcel.status}
-            charge={parcel.charge}
-            onCancel={handleCancel}
-          />
-        ))}
-      </div>
+      {error && <p className="error">{error}</p>}
+
+      {!loading && !error && (
+        <>
+          <div className="filter-row">
+            <label htmlFor="statusFilter">Filter by status</label>
+            <select
+              id="statusFilter"
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+            >
+              {statusOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {cancelError && <p className="error">{cancelError}</p>}
+
+          {parcels.length === 0 && <p>You have no parcels yet.</p>}
+          {parcels.length > 0 && visibleParcels.length === 0 && <p>No parcels with this status.</p>}
+
+          <div className="parcel-list">
+            {visibleParcels.map((parcel) => (
+              <ParcelCard
+                key={parcel._id}
+                trackingId={parcel.trackingId}
+                destinationCity={parcel.destinationCity}
+                weightKg={parcel.weightKg}
+                serviceType={parcel.serviceType}
+                status={parcel.status}
+                charge={parcel.charge}
+                originHub={parcel.originHubId ? parcel.originHubId.name : ''}
+                onCancel={handleCancel}
+              />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   )
 }

@@ -101,8 +101,28 @@ button:hover {
   color: #1f3a5f;
 }
 
-.placeholder {
+.placeholder,
+.loading {
   color: #666;
+}
+
+.success {
+  color: #2e7d32;
+  font-weight: bold;
+  margin: 0;
+}
+
+button:disabled {
+  background: #9aa5b5;
+  cursor: not-allowed;
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
 }
 
 /* ---------- Parcel cards ---------- */

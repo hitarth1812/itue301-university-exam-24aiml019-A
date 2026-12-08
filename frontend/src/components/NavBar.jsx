@@ -16,15 +16,15 @@ function NavBar() {
 
       <div className="nav-links">
         {!token && <Link to="/">Login</Link>}
-        {token && <Link to="/book">Book Parcel</Link>}
-        {token && <Link to="/my-parcels">My Parcels</Link>}
+        {token && role !== 'agent' && <Link to="/book">Book Parcel</Link>}
+        {token && role !== 'agent' && <Link to="/my-parcels">My Parcels</Link>}
         {token && role === 'agent' && <Link to="/agent">Agent Panel</Link>}
       </div>
 
       {token && (
         <div className="nav-user">
           <span>
-            {customer} ({role})
+            {customer && customer.name} ({role})
           </span>
           <button onClick={handleLogout}>Logout</button>
         </div>

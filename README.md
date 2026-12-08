@@ -100,3 +100,45 @@ booked -> in-transit -> out-for-delivery -> delivered
 | Missing, bad or expired token | 401 | `{ success:false, message:"..." }` |
 | Wrong role | 403 | `{ success:false, message:"..." }` |
 | Anything else | 500 | `{ success:false, message:"Something went wrong on the server." }` (no stack trace) |
+
+## Frontend
+
+### Run steps (PowerShell)
+Start MongoDB and the backend first (see the Backend section), then:
+```powershell
+cd frontend
+npm install
+copy .env.example .env
+npm run dev
+```
+Open http://localhost:5173. Log in with a demo account from the Backend section.
+
+`.env` holds `VITE_API_URL` (default `http://localhost:5000/api/v1`). It is git-ignored.
+
+The backend only allows requests from `http://localhost:5173` (CORS). To try the production build, stop `npm run dev` and run:
+```powershell
+npm run build
+npm run preview -- --port 5173
+```
+(`npm run preview` alone uses port 4173, which the backend would block.)
+
+### Performance: lazy loading the Agent panel
+`AgentPanel` is loaded with `React.lazy` + `Suspense`, so its code is downloaded only when an agent opens `/agent`.
+Both numbers are from real `npm run build` runs on the same code. Only the way `AgentPanel` is imported was different.
+
+| Version | Main JS bundle (kB) | gzip (kB) |
+|---|---|---|
+| Before: static `import AgentPanel` (one bundle) | 267.06 | 84.61 |
+| After: `React.lazy` + `Suspense` (main bundle) | 268.64 | 85.25 |
+
+Build output, before (static import):
+```
+dist/assets/index-DeOytJdm.js   267.06 kB │ gzip: 84.61 kB
+```
+Build output, after (lazy import), with the separate AgentPanel chunk:
+```
+dist/assets/AgentPanel-CfrMvTSd.js    0.29 kB │ gzip:  0.22 kB
+dist/assets/index-Duoit2aQ.js       268.64 kB │ gzip: 85.25 kB
+```
+
+Reading the numbers honestly: the main bundle did not get smaller. It is about 1.6 kB bigger, because Vite adds a small helper to load the chunk on demand, and `AgentPanel` is only a 0.29 kB placeholder for now, so there is almost nothing to move out. The real gain of lazy loading is that the Agent code is no longer part of the first download. It grows as the Agent panel gets more features, and customers never download it.

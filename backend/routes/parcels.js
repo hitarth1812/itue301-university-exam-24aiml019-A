@@ -33,9 +33,13 @@ router.post('/', authGuard, authorize('customer'), validateParcel, async (req, r
     return res.status(400).json({ success: false, message: 'originHubId is required.' })
   }
 
+  // a badly formed id makes findById throw a CastError, which errorHandler turns into 400
   const hub = await Hub.findById(originHubId)
-  if (!hub || !hub.isOperational) {
-    return res.status(400).json({ success: false, message: 'Origin hub does not exist or is not operational.' })
+  if (!hub) {
+    return res.status(400).json({ success: false, message: 'Origin hub does not exist.' })
+  }
+  if (!hub.isOperational) {
+    return res.status(400).json({ success: false, message: 'Origin hub is not operational right now.' })
   }
 
   // charge is worked out here on the server. A charge sent by the client is never read.

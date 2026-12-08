@@ -24,7 +24,8 @@ async function seed() {
 
   for (const hub of hubs) {
     // upsert = insert if the hub name is not there yet, otherwise leave it alone
-    await Hub.updateOne({ name: hub.name }, { $setOnInsert: hub }, { upsert: true })
+    // runValidators makes the pincode / required rules apply to this insert too
+    await Hub.updateOne({ name: hub.name }, { $setOnInsert: hub }, { upsert: true, runValidators: true })
   }
 
   for (const user of demoUsers) {

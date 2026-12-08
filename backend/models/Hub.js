@@ -2,9 +2,14 @@ const mongoose = require('mongoose')
 
 const hubSchema = new mongoose.Schema(
   {
-    name: { type: String, required: true },
-    city: { type: String, required: true },
-    pincode: { type: String, required: true },
+    name: { type: String, required: [true, 'Hub name is required'], trim: true },
+    city: { type: String, required: [true, 'Hub city is required'], trim: true },
+    // exactly 6 digits, e.g. 395003
+    pincode: {
+      type: String,
+      required: [true, 'Pincode is required'],
+      match: [/^\d{6}$/, 'Pincode must be exactly 6 digits'],
+    },
     isOperational: { type: Boolean, default: true },
   },
   { timestamps: true }

@@ -1,20 +1,21 @@
 // Must be registered LAST. It has 4 parameters, which is how Express knows it is an error handler.
 function errorHandler(error, req, res, next) {
-  // Mongoose validation failed (e.g. a required field is missing)
+  // Mongoose validation failed (required, min, max, enum, match ...). Send every message as a list.
   if (error.name === 'ValidationError') {
     const messages = Object.values(error.errors).map((item) => item.message)
-    return res.status(400).json({ success: false, message: messages.join(', '), errors: messages })
+    return res.status(400).json({ success: false, message: 'Validation failed', errors: messages })
   }
 
   // 11000 = duplicate value in a unique field (e.g. same email twice)
   if (error.code === 11000) {
-    const field = Object.keys(error.keyPattern || {})[0] || 'value'
-    return res.status(409).json({ success: false, message: `Duplicate ${field}. It already exists.` })
+    const field = Object.keys(error.keyValue || {})[0] || 'value'
+    const value = error.keyValue ? error.keyValue[field] : ''
+    return res.status(409).json({ success: false, message: `The ${field} "${value}" is already in use.` })
   }
 
   // Bad ObjectId such as /parcels/abc/cancel
   if (error.name === 'CastError') {
-    return res.status(400).json({ success: false, message: `Invalid ${error.path}: ${error.value}` })
+    return res.status(400).json({ success: false, message: 'Invalid id' })
   }
 
   // Broken JSON sent by the client

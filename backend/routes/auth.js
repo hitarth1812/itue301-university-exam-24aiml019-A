@@ -20,13 +20,12 @@ function safeCustomer(customer) {
 router.post('/register', async (req, res) => {
   const { name, email, password, phone } = req.body || {}
 
-  if (!name || !email || !password) {
-    return res.status(400).json({ success: false, message: 'name, email and password are required.' })
-  }
-
-  const hashedPassword = await bcrypt.hash(password, 10)
+  // Only hash a real, non-empty text password. Otherwise leave it undefined so the schema
+  // says "Password is required" (bcrypt would crash on undefined).
+  const hashedPassword = password && typeof password === 'string' ? await bcrypt.hash(password, 10) : undefined
 
   // role is ALWAYS customer. Any role sent by the client is ignored.
+  // Missing or bad fields throw a ValidationError (400 with a list of messages).
   // A duplicate email throws error code 11000, which errorHandler turns into 409.
   const customer = await Customer.create({ name, email, password: hashedPassword, phone, role: 'customer' })
 
@@ -42,7 +41,7 @@ router.post('/login', async (req, res) => {
   }
 
   // password is select:false in the model, so we must ask for it here
-  const customer = await Customer.findOne({ email: String(email).toLowerCase() }).select('+password')
+  const customer = await Customer.findOne({ email: String(email).toLowerCase().trim() }).select('+password')
 
   // same message for "no such user" and "wrong password" so attackers learn nothing
   const passwordMatches = customer && (await bcrypt.compare(password, customer.password))

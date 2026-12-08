@@ -2,12 +2,24 @@ const mongoose = require('mongoose')
 
 const customerSchema = new mongoose.Schema(
   {
-    name: { type: String, required: true },
-    email: { type: String, required: true, unique: true, lowercase: true },
+    name: { type: String, required: [true, 'Name is required'], trim: true },
+    email: {
+      type: String,
+      required: [true, 'Email is required'],
+      unique: true,
+      lowercase: true,
+      trim: true,
+      // simple check: something@something.something with no spaces
+      match: [/^\S+@\S+\.\S+$/, 'Email is not a valid email address'],
+    },
     // select: false means the password is NOT returned unless we ask for it with .select('+password')
-    password: { type: String, required: true, select: false },
-    phone: { type: String },
-    role: { type: String, enum: ['customer', 'agent', 'admin'], default: 'customer' },
+    password: { type: String, required: [true, 'Password is required'], select: false },
+    phone: { type: String, trim: true },
+    role: {
+      type: String,
+      enum: { values: ['customer', 'agent', 'admin'], message: 'Role must be customer, agent or admin' },
+      default: 'customer',
+    },
   },
   { timestamps: true }
 )
